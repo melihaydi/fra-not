@@ -622,36 +622,41 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
 
         .editor-title-input {
           font-family: var(--font-display);
-          font-size: 28px;
-          font-weight: 700;
+          font-size: 32px;
+          font-weight: 800;
           background: transparent;
           border: none;
           color: var(--text-primary);
-          padding: 0;
+          padding: 4px 0;
           outline: none;
           width: 100%;
+          letter-spacing: -0.5px;
         }
 
-        .editor-title-input:focus {
-          border-color: transparent;
+        .editor-title-input::placeholder {
+          color: var(--text-muted);
+          opacity: 0.6;
         }
 
         .editor-content-textarea {
           flex: 1;
           background: transparent;
           border: none;
-          color: var(--text-secondary);
+          color: var(--text-primary);
           resize: none;
-          padding: 0;
+          padding: 4px 0;
           font-size: 15px;
-          line-height: 1.65;
+          line-height: 1.75;
+          letter-spacing: 0.15px;
           font-family: var(--font-sans);
           outline: none;
           width: 100%;
+          caret-color: var(--accent-light);
         }
 
-        .editor-content-textarea:focus {
-          border-color: transparent;
+        .editor-content-textarea::placeholder {
+          color: var(--text-muted);
+          opacity: 0.6;
         }
 
         /* Preview area */
@@ -663,69 +668,84 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
         }
 
         .preview-main-title {
-          font-size: 28px;
+          font-size: 32px;
+          font-weight: 800;
           margin-bottom: 12px;
+          color: var(--text-primary);
+          letter-spacing: -0.5px;
         }
 
         .preview-divider {
           border: none;
           border-top: 1px solid var(--border);
-          margin-bottom: 20px;
+          margin-bottom: 24px;
         }
 
         .markdown-body {
-          color: var(--text-secondary);
+          color: var(--text-primary);
           font-size: 15px;
-          line-height: 1.7;
+          line-height: 1.75;
           font-family: var(--font-sans);
         }
 
         .preview-h1 {
-          font-size: 22px;
-          margin: 24px 0 12px 0;
+          font-size: 24px;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin: 28px 0 14px 0;
           border-bottom: 1px solid var(--border);
-          padding-bottom: 6px;
+          padding-bottom: 8px;
         }
 
         .preview-h2 {
-          font-size: 18px;
-          margin: 20px 0 10px 0;
+          font-size: 20px;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin: 24px 0 12px 0;
         }
 
         .preview-h3 {
-          font-size: 15px;
-          margin: 16px 0 8px 0;
+          font-size: 16px;
+          font-weight: 600;
+          color: var(--accent-light);
+          margin: 20px 0 10px 0;
         }
 
         .preview-paragraph {
-          margin-bottom: 12px;
+          margin-bottom: 14px;
+          color: var(--text-primary);
         }
 
         .preview-bullet {
           margin-left: 20px;
-          margin-bottom: 6px;
+          margin-bottom: 8px;
           list-style-type: disc;
+          color: var(--text-primary);
         }
 
         .preview-blockquote {
           border-left: 4px solid var(--accent);
-          padding-left: 16px;
-          color: var(--text-muted);
-          font-style: italic;
-          margin: 16px 0;
+          background: rgba(168, 85, 247, 0.07);
+          padding: 12px 18px;
+          border-radius: 0 8px 8px 0;
+          color: var(--text-primary);
+          margin: 18px 0;
+          font-style: normal;
         }
 
         .preview-checkbox-item {
           display: flex;
           align-items: center;
           gap: 10px;
-          margin-bottom: 8px;
+          margin-bottom: 10px;
+          color: var(--text-primary);
         }
 
         .preview-checkbox-item input {
-          width: 15px;
-          height: 15px;
+          width: 16px;
+          height: 16px;
           accent-color: var(--accent);
+          cursor: pointer;
         }
 
         .preview-checkbox-item.checked span {
@@ -734,14 +754,16 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
         }
 
         .preview-code-block {
-          background: var(--bg-app);
+          background: #09090c;
           border: 1px solid var(--border);
-          border-radius: 8px;
-          padding: 12px;
-          margin: 16px 0;
+          border-radius: 10px;
+          padding: 16px;
+          margin: 18px 0;
           overflow-x: auto;
-          font-family: monospace;
-          font-size: 13px;
+          font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+          font-size: 13.5px;
+          color: #f4f4f5;
+          line-height: 1.6;
         }
 
         .preview-empty-line {
