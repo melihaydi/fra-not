@@ -11,22 +11,24 @@
     "dev:electron": "electron .",
     "dev": "concurrently -k -s first \"npm run dev:vite\" \"npm run dev:electron\"",
     "build": "tsc -b && vite build",
-    "electron:build": "npm run build && electron-builder --dir",
-    "electron:dist": "npm run build && electron-builder",
+    "electron:build": "npm run generate:icons && npm run build && electron-builder --dir",
+    "electron:dist": "npm run generate:icons && npm run build && electron-builder",
     "lint": "eslint .",
     "preview": "vite preview",
-    "android:prepare": "npm run build && node scripts/prepare-android-www.mjs && npx cap sync android",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "android:prepare": "npm run generate:icons && npm run build && node scripts/prepare-android-www.mjs && npx cap sync android",
     "android:open": "npm run android:prepare && npx cap open android",
     "android:build": "npm run android:prepare && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",
     "@capacitor/core": "^8.4.2",
+    "@capacitor/local-notifications": "^8.2.1",
     "canvas-confetti": "^1.9.4",
+    "electron-updater": "^6.8.9",
     "lucide-react": "^1.18.0",
     "react": "^19.2.6",
-    "react-dom": "^19.2.6",
-    "recharts": "^3.8.1"
+    "react-dom": "^19.2.6"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.4.2",
@@ -43,6 +45,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.3",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12"
@@ -58,7 +62,20 @@
       "electron/**/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "linux": {
+      "icon": "build/icon.png"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "melihaydi",
+      "repo": "fra-not"
     }
   }
 }
