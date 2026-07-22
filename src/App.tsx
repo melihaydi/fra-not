@@ -4,15 +4,14 @@ import { NotesView } from './components/NotesView';
 import { QuestBoardView } from './components/QuestBoardView';
 import { AgendaView } from './components/AgendaView';
 import { GoalsView } from './components/GoalsView';
-import { PortfolioView } from './components/PortfolioView';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import type { 
-  UserStats, 
-  Note, 
-  Task, 
-  CalendarEvent, 
-  Goal, 
-  Transaction 
+import { useEventNotifications } from './hooks/useEventNotifications';
+import type {
+  UserStats,
+  Note,
+  Task,
+  CalendarEvent,
+  Goal
 } from './types';
 import { X, Minus, Square } from 'lucide-react';
 
@@ -30,14 +29,13 @@ const initialNotes: Note[] = [
     id: '1',
     title: '🚀 Fra-NOT Rehberi',
     content: `# Fra-NOT'a Hoş Geldiniz!
-Bu uygulama, günlük aktivitelerinizi, yatırımlarınızı ve kişisel gelişiminizi tek bir yerden takip etmeniz için tasarlanmış yeni nesil bir çalışma alanıdır.
+Bu uygulama, günlük aktivitelerinizi ve kişisel gelişiminizi tek bir yerden takip etmeniz için tasarlanmış yeni nesil bir çalışma alanıdır.
 
 ## 🌟 Sunulan Ana Özellikler:
 1. **Notlar (Notion-like)**: Sayfalar oluşturun, hiyerarşik alt sayfalar ekleyin ve notlarınızı Markdown formatında biçimlendirin.
 2. **Quest Board**: Tamamlanan her görev size **XP (Deneyim Puanı)** kazandırır. Seviye atlayarak karakterinizi geliştirin!
 3. **Ajanda & Takvim**: Etkinliklerinizi planlayın ve gününüzü saat saat organize edin.
 4. **Hedefler (Günlük/Haftalık)**: Alışkanlık takibi yapın ve SVG halkalarında gelişiminizi izleyin.
-5. **Yatırım Portföyü**: Varlık alım satımlarınızı kaydedin. Gelişmiş area ve donut grafiklerle portföyünüzü ve kar/zararınızı inceleyin.
 
 > [!NOTE]
 > Yazmaya başlamak için sağ üstteki **Düzenle** moduna tıklayabilir veya sol panelden yeni bir sayfa ekleyebilirsiniz.`,
@@ -79,8 +77,8 @@ const initialTasks: Task[] = [
   },
   {
     id: 't3',
-    title: 'Portföy Yapılandırması',
-    description: 'Yatırım listesine BTC ve Apple hissesi işlemlerini ekle.',
+    title: 'İlk Etkinliğini Planla',
+    description: 'Ajanda görünümüne saatli bir etkinlik ekle ve bildirimi test et.',
     status: 'complete',
     xpReward: 150,
     isQuest: false,
@@ -142,27 +140,6 @@ const initialGoals: Goal[] = [
   }
 ];
 
-const initialTransactions: Transaction[] = [
-  {
-    id: 'tr1',
-    assetSymbol: 'BTC',
-    assetName: 'Bitcoin',
-    type: 'buy',
-    quantity: 0.15,
-    price: 65000,
-    date: new Date(Date.now() - 345600000).toISOString().split('T')[0] // 4 days ago
-  },
-  {
-    id: 'tr2',
-    assetSymbol: 'AAPL',
-    assetName: 'Apple Inc.',
-    type: 'buy',
-    quantity: 12,
-    price: 175.5,
-    date: new Date(Date.now() - 172800000).toISOString().split('T')[0] // 2 days ago
-  }
-];
-
 export default function App() {
   const isElectron = !!window.electronAPI;
   const [currentView, setCurrentView] = useState('notes');
@@ -175,7 +152,8 @@ export default function App() {
   const [tasks, setTasks] = useLocalStorage<Task[]>('fvt-tasks', initialTasks);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>('fvt-events', initialEvents);
   const [goals, setGoals] = useLocalStorage<Goal[]>('fvt-goals', initialGoals);
-  const [transactions, setTransactions] = useLocalStorage<Transaction[]>('fvt-transactions', initialTransactions);
+
+  useEventNotifications(events);
 
   // Set theme data-attribute on body
   useEffect(() => {
@@ -221,8 +199,6 @@ export default function App() {
         return <AgendaView events={events} setEvents={setEvents} />;
       case 'goals':
         return <GoalsView goals={goals} setGoals={setGoals} />;
-      case 'portfolio':
-        return <PortfolioView transactions={transactions} setTransactions={setTransactions} />;
       default:
         return <NotesView notes={notes} setNotes={setNotes} />;
     }

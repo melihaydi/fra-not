@@ -1,13 +1,12 @@
 import React from 'react';
-import { 
-  BookOpen, 
-  Sword, 
-  Calendar, 
-  Target, 
-  TrendingUp, 
-  Sun, 
-  Moon, 
-  ChevronLeft, 
+import {
+  BookOpen,
+  Sword,
+  Calendar,
+  Target,
+  Sun,
+  Moon,
+  ChevronLeft,
   ChevronRight
 } from 'lucide-react';
 import type { UserStats, CalendarEvent } from '../types';
@@ -31,8 +30,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setTheme,
   events,
 }) => {
-  const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [isCollapsed, setIsCollapsed] = React.useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 900
+  );
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Auto collapse the sidebar into an icon rail on narrow/portrait screens
+  // (phones, tablets in portrait) so the workspace keeps most of the width.
+  React.useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)');
+    const handleChange = (e: MediaQueryListEvent) => setIsCollapsed(e.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
   const [isEditingName, setIsEditingName] = React.useState(false);
   const [tempName, setTempName] = React.useState(stats.username || '');
 
@@ -90,7 +100,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'quests', label: 'Quest Board (Görevler)', icon: Sword, color: 'var(--accent-orange)' },
     { id: 'agenda', label: 'Ajanda & Takvim', icon: Calendar, color: 'var(--accent-blue)' },
     { id: 'goals', label: 'Günlük/Haftalık Hedefler', icon: Target, color: 'var(--accent-purple-light)' },
-    { id: 'portfolio', label: 'Yatırım Portföyü', icon: TrendingUp, color: 'var(--accent-green)' },
   ];
 
   const toggleTheme = () => {

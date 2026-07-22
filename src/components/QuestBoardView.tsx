@@ -36,7 +36,7 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     { title: "Egzersiz Yap (30 Dk)", description: "Sağlıklı bir beden için 30 dakika yürüyüş, koşu veya spor yap.", xp: 200 },
     { title: "Kodlama Çalış / Proje Yap", description: "FVT projende veya yeni bir teknikte 1 saat geliştirme yap.", xp: 250 },
     { title: "Su Tüketimi (2.5 Litre)", description: "Gün boyunca en az 2.5 litre su içtiğinden emin ol.", xp: 120 },
-    { title: "Portföy & Bütçe Kontrolü", description: "Yatırımlarını kontrol et ve harcamalarını kaydet.", xp: 150 },
+    { title: "Ajandanı Gözden Geçir", description: "Yarınki planlarını kontrol et ve gerekirse yeni etkinlik ekle.", xp: 150 },
     { title: "Yeni Bir Şey Öğren", description: "Bir makale oku veya 15 dakikalık eğitici bir video izle.", xp: 150 },
   ];
 
