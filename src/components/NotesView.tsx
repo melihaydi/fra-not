@@ -575,16 +575,23 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           display: flex;
           align-items: center;
           gap: 8px;
+          min-width: 0;
+          flex: 1;
         }
 
         .editor-note-title {
           font-weight: 600;
           font-size: 15px;
           color: var(--text-primary);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          min-width: 0;
         }
 
         .editor-mode-toggle {
           display: flex;
+          flex-shrink: 0;
           background: var(--bg-app);
           border-radius: 8px;
           padding: 2px;
@@ -805,6 +812,33 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           max-width: 320px;
           font-size: 13px;
           margin-bottom: 8px;
+        }
+
+        /* Narrow / portrait screens: stack the page list above the editor
+           instead of two fixed-width side-by-side panels. */
+        @media (max-width: 860px) {
+          .notes-view {
+            flex-direction: column;
+          }
+
+          .notes-sidebar {
+            width: 100%;
+            height: auto;
+            max-height: 40vh;
+          }
+
+          .editor-panel {
+            flex: 1;
+            min-height: 0;
+          }
+
+          .editor-title-input {
+            font-size: 24px;
+          }
+
+          .preview-main-title {
+            font-size: 24px;
+          }
         }
       `}</style>
     </div>

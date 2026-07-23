@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { 
+import { createPortal } from 'react-dom';
+import {
   Plus, 
   Trash2, 
   ChevronLeft, 
@@ -299,8 +300,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         </div>
       </div>
 
-      {/* Add Event Modal */}
-      {showEventModal && (
+      {/* Add Event Modal (portaled to <body> so position:fixed centers on the
+          real viewport instead of the transformed .fade-in ancestor) */}
+      {showEventModal && createPortal(
         <div className="modal-backdrop">
           <div className="modal-content fade-in">
             <h3>{editingEventId ? 'Etkinliği Düzenle' : 'Etkinlik / Randevu Ekle'}</h3>
@@ -387,7 +389,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <style>{`
@@ -721,7 +724,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         .modal-subtitle {
           font-size: 12px;
           color: var(--text-secondary);
-          margin-top: -16px;
+          margin-top: 0;
           margin-bottom: 20px;
         }
 

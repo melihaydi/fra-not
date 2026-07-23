@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { 
+import { createPortal } from 'react-dom';
+import {
   Plus, 
   Trash2, 
   Target,
@@ -281,8 +282,9 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
         </div>
       </div>
 
-      {/* Add Goal Modal */}
-      {showAddGoalModal && (
+      {/* Add Goal Modal (portaled to <body> so position:fixed centers on the
+          real viewport instead of the transformed .fade-in ancestor) */}
+      {showAddGoalModal && createPortal(
         <div className="modal-backdrop">
           <div className="modal-content fade-in">
             <h3>Yeni Alışkanlık / Hedef Belirle</h3>
@@ -361,7 +363,8 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <style>{`
@@ -557,6 +560,24 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
         .delete-goal-btn:hover {
           color: var(--accent-red);
           background: var(--accent-red-bg);
+        }
+
+        @media (max-width: 860px) {
+          .goals-container {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .goal-card {
+            flex-wrap: wrap;
+            gap: 10px;
+          }
+
+          .goal-card-right {
+            width: 100%;
+            justify-content: space-between;
+          }
         }
       `}</style>
     </div>

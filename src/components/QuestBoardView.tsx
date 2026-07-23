@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { 
+import { createPortal } from 'react-dom';
+import {
   Plus, 
   Trash2, 
   RotateCcw, 
@@ -323,8 +324,9 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
         })}
       </div>
 
-      {/* Add Task Modal */}
-      {showAddTaskModal && (
+      {/* Add Task Modal (portaled to <body> so position:fixed centers on the
+          real viewport instead of the transformed .fade-in ancestor) */}
+      {showAddTaskModal && createPortal(
         <div className="modal-backdrop">
           <div className="modal-content fade-in">
             <h3>{editingTaskId ? 'Görevi Düzenle' : 'Yeni Görev / Quest Oluştur'}</h3>
@@ -389,7 +391,8 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <style>{`
@@ -612,6 +615,9 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
 
         .modal-content {
           width: 450px;
+          max-width: calc(100vw - 32px);
+          max-height: calc(100vh - 32px);
+          overflow-y: auto;
           background: var(--bg-sidebar);
           padding: 28px;
           border-radius: 16px;
@@ -666,6 +672,38 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
           justify-content: flex-end;
           gap: 12px;
           margin-top: 10px;
+        }
+
+        /* Narrow / portrait screens: swipeable columns instead of 4
+           equal-width columns squeezed into the viewport. */
+        @media (max-width: 860px) {
+          .kanban-grid {
+            grid-template-columns: unset;
+            grid-auto-flow: column;
+            grid-auto-columns: 85%;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            padding-bottom: 4px;
+          }
+
+          .kanban-column {
+            scroll-snap-align: start;
+          }
+
+          .board-actions-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 14px;
+          }
+
+          .board-header-btns {
+            flex-wrap: wrap;
+          }
+
+          .board-header-btns button {
+            flex: 1;
+            justify-content: center;
+          }
         }
       `}</style>
     </div>
