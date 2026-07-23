@@ -70,7 +70,16 @@ async function main() {
   writeFileSync(resolve(buildDir, 'icon.ico'), icoBuf);
   writeFileSync(resolve(buildDir, 'icon.png'), await flatIcon(512));
 
-  console.log('Icons generated: android launcher icons + build/icon.ico + build/icon.png');
+  // PWA / iOS home-screen icons (flat, opaque background — iOS ignores
+  // transparency and Android's maskable variant needs a full-bleed bg anyway).
+  const publicDir = resolve(root, 'public');
+  const pwaSizes = [180, 192, 512];
+  for (const size of pwaSizes) {
+    writeFileSync(resolve(publicDir, `icon-${size}.png`), await flatIcon(size));
+  }
+  writeFileSync(resolve(publicDir, 'apple-touch-icon.png'), await flatIcon(180));
+
+  console.log('Icons generated: android launcher icons + build/icon.ico + PWA icons');
 }
 
 main().catch((err) => {
