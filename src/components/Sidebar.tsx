@@ -46,10 +46,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isEditingName, setIsEditingName] = React.useState(false);
   const [tempName, setTempName] = React.useState(stats.username || '');
 
-  React.useEffect(() => {
-    setTempName(stats.username || '');
-  }, [stats.username]);
-
   const handleNameClick = () => {
     setTempName(stats.username || '');
     setIsEditingName(true);
@@ -131,7 +127,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="sidebar-header">
         {!isCollapsed && (
           <div className="logo-section">
-            <img src="./logo.png" alt="Fra-NOT Logo" className="logo-img" style={{ width: '22px', height: '22px', borderRadius: '4px', objectFit: 'contain', marginRight: '2px' }} />
+            <img src="./favicon.svg" alt="Fra-NOT Logo" className="logo-img" style={{ width: '22px', height: '22px', borderRadius: '4px', objectFit: 'contain', marginRight: '2px' }} />
             <span className="logo-text">Fra-NOT</span>
           </div>
         )}

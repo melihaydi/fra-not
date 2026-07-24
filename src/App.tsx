@@ -1,9 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
-import { NotesView } from './components/NotesView';
-import { QuestBoardView } from './components/QuestBoardView';
-import { AgendaView } from './components/AgendaView';
-import { GoalsView } from './components/GoalsView';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useEventNotifications } from './hooks/useEventNotifications';
 import type {
@@ -14,6 +10,12 @@ import type {
   Goal
 } from './types';
 import { X, Minus, Square } from 'lucide-react';
+
+// Each view is its own chunk, loaded only when the user navigates to it.
+const NotesView = lazy(() => import('./components/NotesView').then(m => ({ default: m.NotesView })));
+const QuestBoardView = lazy(() => import('./components/QuestBoardView').then(m => ({ default: m.QuestBoardView })));
+const AgendaView = lazy(() => import('./components/AgendaView').then(m => ({ default: m.AgendaView })));
+const GoalsView = lazy(() => import('./components/GoalsView').then(m => ({ default: m.GoalsView })));
 
 // Seed Data
 const initialStats: UserStats = {
@@ -209,7 +211,7 @@ export default function App() {
       <div className="onboarding-container" data-theme={theme}>
         <div className="onboarding-card glass-panel fade-in">
           <div className="onboarding-logo">
-            <img src="./logo.png" alt="Fra-NOT Logo" style={{ width: '80px', height: '80px', objectFit: 'contain', marginBottom: '10px' }} />
+            <img src="./favicon.svg" alt="Fra-NOT Logo" style={{ width: '80px', height: '80px', objectFit: 'contain', marginBottom: '10px' }} />
             <h2>Fra-NOT</h2>
           </div>
           <p className="onboarding-desc">
@@ -278,7 +280,6 @@ export default function App() {
           .onboarding-form input {
             width: 100%;
             padding: 10px 14px;
-            font-size: 13px;
             text-align: center;
           }
           .onboarding-form button {
@@ -297,7 +298,7 @@ export default function App() {
       {/* Titlebar for Electron Frameless Mode */}
       <header className="titlebar">
         <div className="titlebar-title">
-          <img src="./logo.png" alt="Fra-NOT Logo" style={{ width: '16px', height: '16px', marginRight: '6px', objectFit: 'contain' }} />
+          <img src="./favicon.svg" alt="Fra-NOT Logo" style={{ width: '16px', height: '16px', marginRight: '6px', objectFit: 'contain' }} />
           <span>Fra-NOT</span>
         </div>
         <div className="titlebar-controls">
@@ -326,7 +327,9 @@ export default function App() {
         />
         
         <main className="workspace-panel">
-          {renderActiveView()}
+          <Suspense fallback={null}>
+            {renderActiveView()}
+          </Suspense>
         </main>
       </div>
 

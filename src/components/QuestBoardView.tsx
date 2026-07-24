@@ -200,6 +200,107 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     { id: 'complete', title: 'Tamamlananlar', colorClass: 'border-green' },
   ];
 
+  const nextStatusMap: Record<TaskStatus, TaskStatus> = {
+    todo: 'inprogress',
+    inprogress: 'inreview',
+    inreview: 'complete',
+    complete: 'complete',
+  };
+  const prevStatusMap: Record<TaskStatus, TaskStatus> = {
+    todo: 'todo',
+    inprogress: 'todo',
+    inreview: 'inprogress',
+    complete: 'inreview',
+  };
+
+  // Long-press (2s) then swipe left/right to move a task card between
+  // statuses — a touch-friendly alternative to the prev/next buttons.
+  // The 2s hold is what lets this coexist with the column's own
+  // horizontal swipe-to-scroll: a plain scroll swipe never holds still
+  // first, so it never arms the gesture.
+  const LONG_PRESS_MS = 2000;
+  const SWIPE_THRESHOLD = 90;
+  const MOVE_CANCEL_THRESHOLD = 12;
+
+  const cardRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
+  const gestureRef = React.useRef<{
+    taskId: string;
+    colId: TaskStatus;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    timer: number;
+    armed: boolean;
+  } | null>(null);
+
+  const resetCardStyle = (taskId: string) => {
+    const el = cardRefs.current.get(taskId);
+    if (!el) return;
+    el.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.style.touchAction = '';
+    el.classList.remove('swipe-armed');
+  };
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, task: Task, colId: TaskStatus) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const taskId = task.id;
+    const startX = e.clientX;
+    const startY = e.clientY;
+
+    const timer = window.setTimeout(() => {
+      const g = gestureRef.current;
+      if (!g || g.taskId !== taskId) return;
+      g.armed = true;
+      const el = cardRefs.current.get(taskId);
+      if (el) {
+        el.style.transition = 'none';
+        el.style.touchAction = 'none';
+        el.classList.add('swipe-armed');
+      }
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, LONG_PRESS_MS);
+
+    gestureRef.current = { taskId, colId, pointerId: e.pointerId, startX, startY, timer, armed: false };
+  };
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || e.pointerId !== g.pointerId) return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+
+    if (!g.armed) {
+      if (Math.abs(dx) > MOVE_CANCEL_THRESHOLD || Math.abs(dy) > MOVE_CANCEL_THRESHOLD) {
+        window.clearTimeout(g.timer);
+        gestureRef.current = null;
+      }
+      return;
+    }
+
+    const el = cardRefs.current.get(g.taskId);
+    if (!el) return;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
+    el.style.opacity = `${Math.max(0.4, 1 - Math.abs(dx) / 300)}`;
+  };
+
+  const endCardGesture = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || e.pointerId !== g.pointerId) return;
+    window.clearTimeout(g.timer);
+
+    if (g.armed) {
+      const dx = e.clientX - g.startX;
+      if (Math.abs(dx) >= SWIPE_THRESHOLD) {
+        const target = dx > 0 ? nextStatusMap[g.colId] : prevStatusMap[g.colId];
+        if (target !== g.colId) moveTask(g.taskId, target);
+      }
+      resetCardStyle(g.taskId);
+    }
+    gestureRef.current = null;
+  };
+
   return (
     <div className="quest-board-view fade-in">
       {/* Board Header Actions */}
@@ -241,9 +342,17 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
                   </div>
                 ) : (
                   colTasks.map(task => (
-                    <div 
-                      key={task.id} 
+                    <div
+                      key={task.id}
+                      ref={(el) => {
+                        if (el) cardRefs.current.set(task.id, el);
+                        else cardRefs.current.delete(task.id);
+                      }}
                       className={`task-card glass-panel ${task.isQuest ? 'quest-card' : ''}`}
+                      onPointerDown={(e) => handleCardPointerDown(e, task, col.id)}
+                      onPointerMove={handleCardPointerMove}
+                      onPointerUp={endCardGesture}
+                      onPointerCancel={endCardGesture}
                     >
                       {task.isQuest && (
                         <div className="quest-badge">
@@ -263,35 +372,19 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
                         
                         <div className="task-card-actions">
                           {col.id !== 'complete' && (
-                            <button 
+                            <button
                               className="task-action-btn next"
-                              onClick={() => {
-                                const nextStatusMap: Record<TaskStatus, TaskStatus> = {
-                                  todo: 'inprogress',
-                                  inprogress: 'inreview',
-                                  inreview: 'complete',
-                                  complete: 'complete',
-                                };
-                                moveTask(task.id, nextStatusMap[col.id]);
-                              }}
+                              onClick={() => moveTask(task.id, nextStatusMap[col.id])}
                               title="Sonraki Aşamaya Taşı"
                             >
                               <ArrowRight size={14} />
                             </button>
                           )}
-                          
+
                           {col.id !== 'todo' && (
-                            <button 
+                            <button
                               className="task-action-btn prev-stage"
-                              onClick={() => {
-                                const prevStatusMap: Record<TaskStatus, TaskStatus> = {
-                                  todo: 'todo',
-                                  inprogress: 'todo',
-                                  inreview: 'inprogress',
-                                  complete: 'inreview',
-                                };
-                                moveTask(task.id, prevStatusMap[col.id]);
-                              }}
+                              onClick={() => moveTask(task.id, prevStatusMap[col.id])}
                               title="Önceki Aşamaya Taşı"
                             >
                               <RotateCcw size={12} />
@@ -504,6 +597,13 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
 
         .task-card:hover {
           background: var(--bg-card-hover);
+        }
+
+        .task-card.swipe-armed {
+          cursor: grabbing;
+          user-select: none;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+          border: 1px solid var(--accent);
         }
 
         .quest-card {

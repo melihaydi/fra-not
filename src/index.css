@@ -293,6 +293,7 @@ input, textarea, select {
   padding: 8px 12px;
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: 16px;
   outline: none;
   transition: border-color 0.2s ease;
 }

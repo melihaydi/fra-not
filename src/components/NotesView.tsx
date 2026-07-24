@@ -412,7 +412,6 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
         .search-bar-container input {
           width: 100%;
           padding-left: 32px;
-          font-size: 13px;
         }
 
         .notes-tree-container {
@@ -652,7 +651,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           color: var(--text-primary);
           resize: none;
           padding: 4px 0;
-          font-size: 15px;
+          font-size: 16px;
           line-height: 1.75;
           letter-spacing: 0.15px;
           font-family: var(--font-sans);
@@ -838,6 +837,32 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
 
           .preview-main-title {
             font-size: 24px;
+          }
+
+          /* Touch devices don't have a reliable :hover state, so the
+             per-note action buttons need to stay visible instead of only
+             appearing on hover, and need a bigger hit area. */
+          .item-actions {
+            display: flex;
+            position: static;
+            padding-left: 0;
+            margin-left: auto;
+          }
+
+          .item-action-btn {
+            padding: 8px;
+          }
+
+          .folder-toggle-btn {
+            padding: 8px;
+          }
+
+          .btn-icon-primary {
+            padding: 10px;
+          }
+
+          .note-tree-item {
+            padding: 8px;
           }
         }
       `}</style>
