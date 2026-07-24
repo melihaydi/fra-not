@@ -30,19 +30,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setTheme,
   events,
 }) => {
-  const [isCollapsed, setIsCollapsed] = React.useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 900
-  );
+  // Desktop only: mobile renders MobileTopBar + BottomTabBar instead (see App.tsx).
+  const [isCollapsed, setIsCollapsed] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-
-  // Auto collapse the sidebar into an icon rail on narrow/portrait screens
-  // (phones, tablets in portrait) so the workspace keeps most of the width.
-  React.useEffect(() => {
-    const mq = window.matchMedia('(max-width: 900px)');
-    const handleChange = (e: MediaQueryListEvent) => setIsCollapsed(e.matches);
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
-  }, []);
   const [isEditingName, setIsEditingName] = React.useState(false);
   const [tempName, setTempName] = React.useState(stats.username || '');
 

@@ -151,6 +151,10 @@ body {
   overflow: hidden;
 }
 
+.app-container.mobile {
+  flex-direction: column;
+}
+
 /* Main workspace panel */
 .workspace-panel {
   flex: 1;
@@ -174,6 +178,12 @@ body {
   .workspace-panel {
     padding: 12px 10px;
   }
+}
+
+/* Mobile: leave room at the bottom for the fixed BottomTabBar so content
+   never renders underneath it. */
+.workspace-panel.mobile {
+  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Scrollbar styles */

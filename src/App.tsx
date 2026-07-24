@@ -1,7 +1,10 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
+import { BottomTabBar } from './components/BottomTabBar';
+import { MobileTopBar } from './components/MobileTopBar';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useEventNotifications } from './hooks/useEventNotifications';
+import { useIsMobile } from './hooks/useIsMobile';
 import type {
   UserStats,
   Note,
@@ -144,6 +147,7 @@ const initialGoals: Goal[] = [
 
 export default function App() {
   const isElectron = !!window.electronAPI;
+  const isMobile = useIsMobile();
   const [currentView, setCurrentView] = useState('notes');
   const [theme, setTheme] = useLocalStorage<'dark' | 'light'>('fvt-theme', 'dark');
   const [usernameInput, setUsernameInput] = useState('');
@@ -315,22 +319,28 @@ export default function App() {
       </header>
 
       {/* Main Workspace Frame */}
-      <div className="app-container">
-        <Sidebar 
-          currentView={currentView} 
-          setCurrentView={setCurrentView} 
-          stats={stats} 
-          setStats={setStats}
-          theme={theme}
-          setTheme={setTheme}
-          events={events}
-        />
-        
-        <main className="workspace-panel">
+      <div className={`app-container ${isMobile ? 'mobile' : ''}`}>
+        {isMobile ? (
+          <MobileTopBar stats={stats} setStats={setStats} theme={theme} setTheme={setTheme} />
+        ) : (
+          <Sidebar
+            currentView={currentView}
+            setCurrentView={setCurrentView}
+            stats={stats}
+            setStats={setStats}
+            theme={theme}
+            setTheme={setTheme}
+            events={events}
+          />
+        )}
+
+        <main className={`workspace-panel ${isMobile ? 'mobile' : ''}`}>
           <Suspense fallback={null}>
             {renderActiveView()}
           </Suspense>
         </main>
+
+        {isMobile && <BottomTabBar currentView={currentView} setCurrentView={setCurrentView} />}
       </div>
 
       <style>{`
