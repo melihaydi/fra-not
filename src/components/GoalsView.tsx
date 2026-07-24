@@ -563,8 +563,23 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
         }
 
         @media (max-width: 860px) {
+          .goals-view {
+            height: auto;
+            min-height: 100%;
+            overflow-y: auto;
+          }
+
           .goals-container {
             grid-template-columns: 1fr;
+          }
+
+          .goals-section-card {
+            height: auto;
+          }
+
+          .goals-list {
+            flex: none;
+            max-height: 50vh;
           }
         }
 

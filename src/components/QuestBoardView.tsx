@@ -220,7 +220,9 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
   // first, so it never arms the gesture.
   const LONG_PRESS_MS = 2000;
   const SWIPE_THRESHOLD = 90;
-  const MOVE_CANCEL_THRESHOLD = 12;
+  // Real fingers drift more than a mouse cursor while holding still for 2s;
+  // too tight a threshold silently cancels the press before it ever arms.
+  const MOVE_CANCEL_THRESHOLD = 24;
 
   const cardRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
   const gestureRef = React.useRef<{
@@ -240,7 +242,7 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     el.style.transform = '';
     el.style.opacity = '';
     el.style.touchAction = '';
-    el.classList.remove('swipe-armed');
+    el.classList.remove('swipe-armed', 'swipe-pressing');
   };
 
   const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, task: Task, colId: TaskStatus) => {
@@ -248,17 +250,28 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     const taskId = task.id;
     const startX = e.clientX;
     const startY = e.clientY;
+    const el = e.currentTarget;
+
+    // Keep receiving move/up events for this pointer even if the finger
+    // drifts outside the card's bounds during the hold or the swipe.
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // Pointer capture can fail in rare cases (e.g. pointer already gone); harmless to skip.
+    }
+
+    // Immediate feedback so the press feels acknowledged, with a
+    // 2s-long transition that visually "charges up" to the armed state.
+    el.classList.add('swipe-pressing');
 
     const timer = window.setTimeout(() => {
       const g = gestureRef.current;
       if (!g || g.taskId !== taskId) return;
       g.armed = true;
-      const el = cardRefs.current.get(taskId);
-      if (el) {
-        el.style.transition = 'none';
-        el.style.touchAction = 'none';
-        el.classList.add('swipe-armed');
-      }
+      el.style.transition = 'none';
+      el.style.touchAction = 'none';
+      el.classList.remove('swipe-pressing');
+      el.classList.add('swipe-armed');
       if (navigator.vibrate) navigator.vibrate(15);
     }, LONG_PRESS_MS);
 
@@ -275,6 +288,7 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
       if (Math.abs(dx) > MOVE_CANCEL_THRESHOLD || Math.abs(dy) > MOVE_CANCEL_THRESHOLD) {
         window.clearTimeout(g.timer);
         gestureRef.current = null;
+        cardRefs.current.get(g.taskId)?.classList.remove('swipe-pressing');
       }
       return;
     }
@@ -296,8 +310,8 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
         const target = dx > 0 ? nextStatusMap[g.colId] : prevStatusMap[g.colId];
         if (target !== g.colId) moveTask(g.taskId, target);
       }
-      resetCardStyle(g.taskId);
     }
+    resetCardStyle(g.taskId);
     gestureRef.current = null;
   };
 
@@ -606,6 +620,14 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
           border: 1px solid var(--accent);
         }
 
+        .task-card.swipe-pressing {
+          transition: transform 2s ease, box-shadow 2s ease, border-color 2s ease;
+          transform: scale(0.97);
+          box-shadow: 0 0 0 2px var(--accent-bg);
+          border: 1px solid var(--accent);
+          user-select: none;
+        }
+
         .quest-card {
           border-left: 3px solid var(--accent-orange);
           box-shadow: 0 0 10px rgba(249, 115, 22, 0.08);
@@ -777,10 +799,18 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
         /* Narrow / portrait screens: swipeable columns instead of 4
            equal-width columns squeezed into the viewport. */
         @media (max-width: 860px) {
+          .quest-board-view {
+            height: auto;
+            min-height: 100%;
+            overflow-y: auto;
+          }
+
           .kanban-grid {
             grid-template-columns: unset;
             grid-auto-flow: column;
             grid-auto-columns: 85%;
+            flex: none;
+            height: 62vh;
             overflow-x: auto;
             scroll-snap-type: x mandatory;
             padding-bottom: 4px;
