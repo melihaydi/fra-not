@@ -75,7 +75,7 @@
     "publish": {
       "provider": "github",
       "owner": "melihaydi",
-      "repo": "fra-not-app"
+      "repo": "fra-not"
     }
   }
 }
