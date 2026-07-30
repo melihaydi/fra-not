@@ -82,11 +82,10 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     ));
   };
 
-  // Long-press (2s) then swipe left/right to move a goal card to the other
-  // section — same touch-friendly pattern as the Quest Board task cards.
-  const LONG_PRESS_MS = 2000;
+  // Swipe a goal card left/right to move it to the other section — same
+  // direct, no-wait drag pattern as the Quest Board task cards.
   const SWIPE_THRESHOLD = 90;
-  const MOVE_CANCEL_THRESHOLD = 24;
+  const DRAG_START_THRESHOLD = 8;
 
   const cardRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
   const gestureRef = React.useRef<{
@@ -94,8 +93,8 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     pointerId: number;
     startX: number;
     startY: number;
-    timer: number;
-    armed: boolean;
+    dragging: boolean;
+    resolvedAxis: 'horizontal' | 'vertical' | null;
   } | null>(null);
 
   const resetCardStyle = (goalId: string) => {
@@ -105,7 +104,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     el.style.transform = '';
     el.style.opacity = '';
     el.style.touchAction = '';
-    el.classList.remove('swipe-armed', 'swipe-pressing');
+    el.classList.remove('swipe-dragging');
   };
 
   const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, goalId: string) => {
@@ -114,36 +113,24 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     // capturing the pointer on the card (below) would otherwise steal the click.
     if ((e.target as HTMLElement).closest('button')) return;
 
-    const startX = e.clientX;
-    const startY = e.clientY;
     const el = e.currentTarget;
-
     try {
       el.setPointerCapture(e.pointerId);
     } catch {
       // Pointer capture can fail in rare cases (e.g. pointer already gone); harmless to skip.
     }
 
-    // Allow vertical scrolling to keep working while we wait out the hold;
-    // only block it once armed. Without this, a touchscreen's natural
-    // jitter can make the browser start its own scroll and cancel our
-    // pointer sequence before the 2s timer ever fires.
+    // Allow vertical scrolling until we know the gesture is horizontal.
     el.style.touchAction = 'pan-y';
 
-    el.classList.add('swipe-pressing');
-
-    const timer = window.setTimeout(() => {
-      const g = gestureRef.current;
-      if (!g || g.goalId !== goalId) return;
-      g.armed = true;
-      el.style.transition = 'none';
-      el.style.touchAction = 'none';
-      el.classList.remove('swipe-pressing');
-      el.classList.add('swipe-armed');
-      if (navigator.vibrate) navigator.vibrate(15);
-    }, LONG_PRESS_MS);
-
-    gestureRef.current = { goalId, pointerId: e.pointerId, startX, startY, timer, armed: false };
+    gestureRef.current = {
+      goalId,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false,
+      resolvedAxis: null,
+    };
   };
 
   const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -151,18 +138,23 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     if (!g || e.pointerId !== g.pointerId) return;
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
-
-    if (!g.armed) {
-      if (Math.abs(dx) > MOVE_CANCEL_THRESHOLD || Math.abs(dy) > MOVE_CANCEL_THRESHOLD) {
-        window.clearTimeout(g.timer);
-        gestureRef.current = null;
-        cardRefs.current.get(g.goalId)?.classList.remove('swipe-pressing');
-      }
-      return;
-    }
-
     const el = cardRefs.current.get(g.goalId);
     if (!el) return;
+
+    if (!g.resolvedAxis) {
+      if (Math.abs(dx) < DRAG_START_THRESHOLD && Math.abs(dy) < DRAG_START_THRESHOLD) return;
+      // Whichever axis moved further first wins — a vertical intent hands
+      // the gesture back to the browser's native scroll untouched.
+      g.resolvedAxis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+      if (g.resolvedAxis === 'horizontal') {
+        g.dragging = true;
+        el.style.transition = 'none';
+        el.style.touchAction = 'none';
+        el.classList.add('swipe-dragging');
+      }
+    }
+
+    if (!g.dragging) return;
     el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
     el.style.opacity = `${Math.max(0.4, 1 - Math.abs(dx) / 300)}`;
   };
@@ -170,12 +162,12 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
   const endCardGesture = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gestureRef.current;
     if (!g || e.pointerId !== g.pointerId) return;
-    window.clearTimeout(g.timer);
 
-    if (g.armed) {
+    if (g.dragging) {
       const dx = e.clientX - g.startX;
       if (Math.abs(dx) >= SWIPE_THRESHOLD) {
         togglePeriod(g.goalId);
+        if (navigator.vibrate) navigator.vibrate(15);
       }
     }
     resetCardStyle(g.goalId);
@@ -534,19 +526,11 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
           box-shadow: 0 0 10px rgba(16, 185, 129, 0.08);
         }
 
-        .goal-card.swipe-armed {
+        .goal-card.swipe-dragging {
           cursor: grabbing;
           user-select: none;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
           border: 1px solid var(--accent);
-        }
-
-        .goal-card.swipe-pressing {
-          transition: transform 2s ease, box-shadow 2s ease, border-color 2s ease;
-          transform: scale(0.97);
-          box-shadow: 0 0 0 2px var(--accent-bg);
-          border: 1px solid var(--accent);
-          user-select: none;
         }
 
         .goal-card-left {

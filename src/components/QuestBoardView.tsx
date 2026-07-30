@@ -207,16 +207,13 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     complete: 'todo',
   };
 
-  // Long-press (2s) then swipe left/right to move a task card between
-  // statuses — a touch-friendly alternative to the prev/next buttons.
-  // The 2s hold is what lets this coexist with the column's own
-  // horizontal swipe-to-scroll: a plain scroll swipe never holds still
-  // first, so it never arms the gesture.
-  const LONG_PRESS_MS = 2000;
+  // Swipe a task card left/right to move it between statuses — a direct,
+  // no-wait touch alternative to the prev/next buttons. Columns are stacked
+  // vertically now (not side-scrolling), so the only competing gesture is
+  // vertical list scroll; we tell horizontal and vertical intent apart by
+  // whichever axis the finger actually moves in first.
   const SWIPE_THRESHOLD = 90;
-  // Real fingers drift more than a mouse cursor while holding still for 2s;
-  // too tight a threshold silently cancels the press before it ever arms.
-  const MOVE_CANCEL_THRESHOLD = 24;
+  const DRAG_START_THRESHOLD = 8;
 
   const cardRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
   const gestureRef = React.useRef<{
@@ -225,8 +222,8 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     pointerId: number;
     startX: number;
     startY: number;
-    timer: number;
-    armed: boolean;
+    dragging: boolean;
+    resolvedAxis: 'horizontal' | 'vertical' | null;
   } | null>(null);
 
   const resetCardStyle = (taskId: string) => {
@@ -236,7 +233,7 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     el.style.transform = '';
     el.style.opacity = '';
     el.style.touchAction = '';
-    el.classList.remove('swipe-armed', 'swipe-pressing');
+    el.classList.remove('swipe-dragging');
   };
 
   const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, task: Task, colId: TaskStatus) => {
@@ -245,41 +242,25 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     // the pointer on the card (below) would otherwise steal the click.
     if ((e.target as HTMLElement).closest('button')) return;
 
-    const taskId = task.id;
-    const startX = e.clientX;
-    const startY = e.clientY;
     const el = e.currentTarget;
-
-    // Keep receiving move/up events for this pointer even if the finger
-    // drifts outside the card's bounds during the hold or the swipe.
     try {
       el.setPointerCapture(e.pointerId);
     } catch {
       // Pointer capture can fail in rare cases (e.g. pointer already gone); harmless to skip.
     }
 
-    // Allow vertical scrolling to keep working while we wait out the hold;
-    // only block it once armed. Without this, a touchscreen's natural
-    // jitter can make the browser start its own scroll and cancel our
-    // pointer sequence before the 2s timer ever fires.
+    // Allow vertical scrolling until we know the gesture is horizontal.
     el.style.touchAction = 'pan-y';
 
-    // Immediate feedback so the press feels acknowledged, with a
-    // 2s-long transition that visually "charges up" to the armed state.
-    el.classList.add('swipe-pressing');
-
-    const timer = window.setTimeout(() => {
-      const g = gestureRef.current;
-      if (!g || g.taskId !== taskId) return;
-      g.armed = true;
-      el.style.transition = 'none';
-      el.style.touchAction = 'none';
-      el.classList.remove('swipe-pressing');
-      el.classList.add('swipe-armed');
-      if (navigator.vibrate) navigator.vibrate(15);
-    }, LONG_PRESS_MS);
-
-    gestureRef.current = { taskId, colId, pointerId: e.pointerId, startX, startY, timer, armed: false };
+    gestureRef.current = {
+      taskId: task.id,
+      colId,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false,
+      resolvedAxis: null,
+    };
   };
 
   const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -287,18 +268,23 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     if (!g || e.pointerId !== g.pointerId) return;
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
-
-    if (!g.armed) {
-      if (Math.abs(dx) > MOVE_CANCEL_THRESHOLD || Math.abs(dy) > MOVE_CANCEL_THRESHOLD) {
-        window.clearTimeout(g.timer);
-        gestureRef.current = null;
-        cardRefs.current.get(g.taskId)?.classList.remove('swipe-pressing');
-      }
-      return;
-    }
-
     const el = cardRefs.current.get(g.taskId);
     if (!el) return;
+
+    if (!g.resolvedAxis) {
+      if (Math.abs(dx) < DRAG_START_THRESHOLD && Math.abs(dy) < DRAG_START_THRESHOLD) return;
+      // Whichever axis moved further first wins — a vertical intent hands
+      // the gesture back to the browser's native scroll untouched.
+      g.resolvedAxis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+      if (g.resolvedAxis === 'horizontal') {
+        g.dragging = true;
+        el.style.transition = 'none';
+        el.style.touchAction = 'none';
+        el.classList.add('swipe-dragging');
+      }
+    }
+
+    if (!g.dragging) return;
     el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
     el.style.opacity = `${Math.max(0.4, 1 - Math.abs(dx) / 300)}`;
   };
@@ -306,13 +292,15 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
   const endCardGesture = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gestureRef.current;
     if (!g || e.pointerId !== g.pointerId) return;
-    window.clearTimeout(g.timer);
 
-    if (g.armed) {
+    if (g.dragging) {
       const dx = e.clientX - g.startX;
       if (Math.abs(dx) >= SWIPE_THRESHOLD) {
         const target = dx > 0 ? nextStatusMap[g.colId] : prevStatusMap[g.colId];
-        if (target !== g.colId) moveTask(g.taskId, target);
+        if (target !== g.colId) {
+          moveTask(g.taskId, target);
+          if (navigator.vibrate) navigator.vibrate(15);
+        }
       }
     }
     resetCardStyle(g.taskId);
@@ -617,19 +605,11 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
           background: var(--bg-card-hover);
         }
 
-        .task-card.swipe-armed {
+        .task-card.swipe-dragging {
           cursor: grabbing;
           user-select: none;
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
           border: 1px solid var(--accent);
-        }
-
-        .task-card.swipe-pressing {
-          transition: transform 2s ease, box-shadow 2s ease, border-color 2s ease;
-          transform: scale(0.97);
-          box-shadow: 0 0 0 2px var(--accent-bg);
-          border: 1px solid var(--accent);
-          user-select: none;
         }
 
         .quest-card {
