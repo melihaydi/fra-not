@@ -1,13 +1,12 @@
 import React from 'react';
-import { 
-  BookOpen, 
-  Sword, 
-  Calendar, 
-  Target, 
-  TrendingUp, 
-  Sun, 
-  Moon, 
-  ChevronLeft, 
+import {
+  BookOpen,
+  Sword,
+  Calendar,
+  Target,
+  Sun,
+  Moon,
+  ChevronLeft,
   ChevronRight
 } from 'lucide-react';
 import type { UserStats, CalendarEvent } from '../types';
@@ -31,14 +30,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setTheme,
   events,
 }) => {
+  // Desktop only: mobile renders MobileTopBar + BottomTabBar instead (see App.tsx).
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isEditingName, setIsEditingName] = React.useState(false);
   const [tempName, setTempName] = React.useState(stats.username || '');
-
-  React.useEffect(() => {
-    setTempName(stats.username || '');
-  }, [stats.username]);
 
   const handleNameClick = () => {
     setTempName(stats.username || '');
@@ -90,7 +86,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'quests', label: 'Quest Board (Görevler)', icon: Sword, color: 'var(--accent-orange)' },
     { id: 'agenda', label: 'Ajanda & Takvim', icon: Calendar, color: 'var(--accent-blue)' },
     { id: 'goals', label: 'Günlük/Haftalık Hedefler', icon: Target, color: 'var(--accent-purple-light)' },
-    { id: 'portfolio', label: 'Yatırım Portföyü', icon: TrendingUp, color: 'var(--accent-green)' },
   ];
 
   const toggleTheme = () => {
@@ -122,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="sidebar-header">
         {!isCollapsed && (
           <div className="logo-section">
-            <img src="./logo.png" alt="Fra-NOT Logo" className="logo-img" style={{ width: '22px', height: '22px', borderRadius: '4px', objectFit: 'contain', marginRight: '2px' }} />
+            <img src="./favicon.svg" alt="Fra-NOT Logo" className="logo-img" style={{ width: '22px', height: '22px', borderRadius: '4px', objectFit: 'contain', marginRight: '2px' }} />
             <span className="logo-text">Fra-NOT</span>
           </div>
         )}

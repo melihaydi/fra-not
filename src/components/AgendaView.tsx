@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { 
+import { createPortal } from 'react-dom';
+import {
   Plus, 
   Trash2, 
   ChevronLeft, 
@@ -299,8 +300,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         </div>
       </div>
 
-      {/* Add Event Modal */}
-      {showEventModal && (
+      {/* Add Event Modal (portaled to <body> so position:fixed centers on the
+          real viewport instead of the transformed .fade-in ancestor) */}
+      {showEventModal && createPortal(
         <div className="modal-backdrop">
           <div className="modal-content fade-in">
             <h3>{editingEventId ? 'Etkinliği Düzenle' : 'Etkinlik / Randevu Ekle'}</h3>
@@ -387,7 +389,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <style>{`
@@ -408,6 +411,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
           flex-direction: column;
           padding: 20px;
           height: 100%;
+          min-width: 0;
         }
 
         .calendar-header {
@@ -484,52 +488,47 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         .calendar-grid-cells {
           display: grid;
           grid-template-columns: repeat(7, 1fr);
-          grid-template-rows: repeat(6, 1fr);
+          grid-template-rows: repeat(6, minmax(64px, 1fr));
+          gap: 4px;
           flex: 1;
-          margin-top: 4px;
+          margin-top: 8px;
         }
 
         .calendar-cell {
-          border-right: 1px solid rgba(255, 255, 255, 0.03);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+          background: rgba(255, 255, 255, 0.015);
+          border: 1px solid rgba(255, 255, 255, 0.04);
+          border-radius: 10px;
           padding: 8px;
           cursor: pointer;
           display: flex;
           flex-direction: column;
           gap: 4px;
           text-align: left;
-          transition: background 0.15s ease;
+          transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
           min-height: 0;
-        }
-
-        .calendar-cell:nth-child(7n) {
-          border-right: none;
-        }
-
-        .calendar-cell:nth-last-child(-n+7) {
-          border-bottom: none;
         }
 
         .calendar-cell:hover {
           background: var(--bg-card-hover);
+          border-color: var(--border);
         }
 
         .calendar-cell.outside-month {
-          opacity: 0.3;
+          opacity: 0.28;
         }
 
         .calendar-cell.selected {
           background: var(--accent-bg);
-          box-shadow: inset 0 0 0 1px var(--accent);
-          border-radius: 4px;
+          border-color: var(--accent);
         }
 
         .calendar-cell.today {
-          background: rgba(168, 85, 247, 0.05);
+          background: rgba(168, 85, 247, 0.07);
+          border-color: rgba(168, 85, 247, 0.25);
         }
 
         .calendar-cell.today .cell-day-num {
-          background: var(--accent);
+          background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
           color: white;
           width: 22px;
           height: 22px;
@@ -538,6 +537,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
           align-items: center;
           justify-content: center;
           font-weight: 700;
+          box-shadow: 0 2px 8px rgba(168, 85, 247, 0.35);
         }
 
         .cell-day-num {
@@ -724,7 +724,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         .modal-subtitle {
           font-size: 12px;
           color: var(--text-secondary);
-          margin-top: -16px;
+          margin-top: 0;
           margin-bottom: 20px;
         }
 
@@ -757,6 +757,92 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         .color-btn-dot.selected {
           border-color: var(--text-primary);
           box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Narrow / portrait screens (tablets in portrait, phones) */
+        @media (max-width: 860px) {
+          .agenda-view {
+            height: auto;
+            min-height: 100%;
+            overflow-y: auto;
+          }
+
+          .agenda-container {
+            flex-direction: column;
+            height: auto;
+          }
+
+          .calendar-panel {
+            height: auto;
+            padding: 16px 14px;
+          }
+
+          .calendar-header {
+            margin-bottom: 14px;
+          }
+
+          .month-display h3 {
+            font-size: 15px;
+          }
+
+          .calendar-week-header {
+            font-size: 11px;
+          }
+
+          .calendar-grid-cells {
+            grid-template-rows: repeat(6, minmax(58px, 1fr));
+            gap: 3px;
+          }
+
+          .calendar-cell {
+            padding: 5px 4px;
+            border-radius: 8px;
+            gap: 2px;
+          }
+
+          .cell-day-num {
+            font-size: 11px;
+          }
+
+          .calendar-cell.today .cell-day-num {
+            width: 19px;
+            height: 19px;
+            font-size: 10px;
+          }
+
+          .cell-event-badge {
+            font-size: 8px;
+            padding: 1px 3px;
+          }
+
+          .cell-events-more {
+            font-size: 7px;
+          }
+
+          .details-panel {
+            width: 100%;
+            height: auto;
+            max-height: none;
+            flex-shrink: 1;
+          }
+
+          .daily-schedule {
+            max-height: 45vh;
+          }
+        }
+
+        @media (max-width: 420px) {
+          .calendar-grid-cells {
+            grid-template-rows: repeat(6, minmax(46px, 1fr));
+          }
+
+          .calendar-cell {
+            border-radius: 6px;
+          }
+
+          .cell-event-badge .cell-event-title {
+            display: none;
+          }
         }
       `}</style>
     </div>

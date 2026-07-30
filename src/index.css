@@ -151,6 +151,10 @@ body {
   overflow: hidden;
 }
 
+.app-container.mobile {
+  flex-direction: column;
+}
+
 /* Main workspace panel */
 .workspace-panel {
   flex: 1;
@@ -161,6 +165,25 @@ body {
   padding: 32px 40px;
   position: relative;
   transition: background-color 0.3s ease;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .workspace-panel {
+    padding: 18px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .workspace-panel {
+    padding: 12px 10px;
+  }
+}
+
+/* Mobile: leave room at the bottom for the fixed BottomTabBar so content
+   never renders underneath it. */
+.workspace-panel.mobile {
+  padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Scrollbar styles */
@@ -280,6 +303,7 @@ input, textarea, select {
   padding: 8px 12px;
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: 16px;
   outline: none;
   transition: border-color 0.2s ease;
 }
@@ -306,6 +330,9 @@ input:focus, textarea:focus, select:focus {
 
 .modal-content {
   width: 450px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   background: var(--bg-sidebar);
   border: 1px solid var(--border);
   padding: 28px;
@@ -314,6 +341,12 @@ input:focus, textarea:focus, select:focus {
   text-align: left;
   position: relative;
   z-index: 2001;
+}
+
+@media (max-width: 480px) {
+  .modal-content {
+    padding: 20px;
+  }
 }
 
 .modal-subtitle {

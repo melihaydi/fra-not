@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { 
+import { createPortal } from 'react-dom';
+import {
   Plus, 
   Trash2, 
   Target,
@@ -74,6 +75,103 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     }));
   };
 
+  // Move a goal between the Daily / Weekly sections
+  const togglePeriod = (id: string) => {
+    setGoals(prev => prev.map(goal =>
+      goal.id === id ? { ...goal, period: goal.period === 'daily' ? 'weekly' : 'daily' } : goal
+    ));
+  };
+
+  // Long-press (2s) then swipe left/right to move a goal card to the other
+  // section — same touch-friendly pattern as the Quest Board task cards.
+  const LONG_PRESS_MS = 2000;
+  const SWIPE_THRESHOLD = 90;
+  const MOVE_CANCEL_THRESHOLD = 24;
+
+  const cardRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
+  const gestureRef = React.useRef<{
+    goalId: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    timer: number;
+    armed: boolean;
+  } | null>(null);
+
+  const resetCardStyle = (goalId: string) => {
+    const el = cardRefs.current.get(goalId);
+    if (!el) return;
+    el.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.style.touchAction = '';
+    el.classList.remove('swipe-armed', 'swipe-pressing');
+  };
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, goalId: string) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const el = e.currentTarget;
+
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // Pointer capture can fail in rare cases (e.g. pointer already gone); harmless to skip.
+    }
+
+    el.classList.add('swipe-pressing');
+
+    const timer = window.setTimeout(() => {
+      const g = gestureRef.current;
+      if (!g || g.goalId !== goalId) return;
+      g.armed = true;
+      el.style.transition = 'none';
+      el.style.touchAction = 'none';
+      el.classList.remove('swipe-pressing');
+      el.classList.add('swipe-armed');
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, LONG_PRESS_MS);
+
+    gestureRef.current = { goalId, pointerId: e.pointerId, startX, startY, timer, armed: false };
+  };
+
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || e.pointerId !== g.pointerId) return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+
+    if (!g.armed) {
+      if (Math.abs(dx) > MOVE_CANCEL_THRESHOLD || Math.abs(dy) > MOVE_CANCEL_THRESHOLD) {
+        window.clearTimeout(g.timer);
+        gestureRef.current = null;
+        cardRefs.current.get(g.goalId)?.classList.remove('swipe-pressing');
+      }
+      return;
+    }
+
+    const el = cardRefs.current.get(g.goalId);
+    if (!el) return;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
+    el.style.opacity = `${Math.max(0.4, 1 - Math.abs(dx) / 300)}`;
+  };
+
+  const endCardGesture = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || e.pointerId !== g.pointerId) return;
+    window.clearTimeout(g.timer);
+
+    if (g.armed) {
+      const dx = e.clientX - g.startX;
+      if (Math.abs(dx) >= SWIPE_THRESHOLD) {
+        togglePeriod(g.goalId);
+      }
+    }
+    resetCardStyle(g.goalId);
+    gestureRef.current = null;
+  };
+
   // Render SVG Circular Progress
   const CircularProgress: React.FC<{ percentage: number; color: string }> = ({ percentage, color }) => {
     const radius = 26;
@@ -126,6 +224,69 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     };
   };
 
+  const renderGoalCard = (goal: Goal) => {
+    const { Icon, color } = getCategoryTheme(goal.category);
+    const pct = Math.round((goal.currentValue / goal.targetValue) * 100);
+    const isCompleted = goal.currentValue === goal.targetValue;
+
+    return (
+      <div
+        key={goal.id}
+        ref={(el) => {
+          if (el) cardRefs.current.set(goal.id, el);
+          else cardRefs.current.delete(goal.id);
+        }}
+        className={`goal-card glass-panel ${isCompleted ? 'completed-border' : ''}`}
+        onPointerDown={(e) => handleCardPointerDown(e, goal.id)}
+        onPointerMove={handleCardPointerMove}
+        onPointerUp={endCardGesture}
+        onPointerCancel={endCardGesture}
+      >
+        <div className="goal-card-left">
+          <div className="goal-icon-bg" style={{ backgroundColor: `${color}15`, color }}>
+            <Icon size={20} />
+          </div>
+          <div className="goal-info">
+            <span className="goal-title">{goal.title}</span>
+            <span className="goal-progress-nums">
+              {goal.currentValue} / {goal.targetValue} {goal.unit}
+            </span>
+          </div>
+        </div>
+
+        <div className="goal-card-right">
+          {/* Interactive adjustment buttons */}
+          <div className="goal-adjust-btns">
+            <button
+              className="adjust-btn minus"
+              onClick={() => handleAdjustValue(goal.id, -1)}
+            >-</button>
+            <button
+              className="adjust-btn plus"
+              onClick={() => handleAdjustValue(goal.id, 1)}
+            >+</button>
+            {goal.targetValue >= 5 && (
+              <button
+                className="adjust-btn plus-five"
+                onClick={() => handleAdjustValue(goal.id, 5)}
+              >+5</button>
+            )}
+          </div>
+
+          <CircularProgress percentage={pct} color={color} />
+
+          <button
+            className="delete-goal-btn"
+            onClick={() => handleDeleteGoal(goal.id)}
+            title="Hedefi Sil"
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="goals-view fade-in">
       {/* Goals Header Actions */}
@@ -156,57 +317,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
                 <p>Eklenmiş günlük hedef bulunmuyor.</p>
               </div>
             ) : (
-              dailyGoals.map(goal => {
-                const { Icon, color } = getCategoryTheme(goal.category);
-                const pct = Math.round((goal.currentValue / goal.targetValue) * 100);
-                const isCompleted = goal.currentValue === goal.targetValue;
-
-                return (
-                  <div key={goal.id} className={`goal-card glass-panel ${isCompleted ? 'completed-border' : ''}`}>
-                    <div className="goal-card-left">
-                      <div className="goal-icon-bg" style={{ backgroundColor: `${color}15`, color }}>
-                        <Icon size={20} />
-                      </div>
-                      <div className="goal-info">
-                        <span className="goal-title">{goal.title}</span>
-                        <span className="goal-progress-nums">
-                          {goal.currentValue} / {goal.targetValue} {goal.unit}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="goal-card-right">
-                      {/* Interactive adjustment buttons */}
-                      <div className="goal-adjust-btns">
-                        <button 
-                          className="adjust-btn minus" 
-                          onClick={() => handleAdjustValue(goal.id, -1)}
-                        >-</button>
-                        <button 
-                          className="adjust-btn plus" 
-                          onClick={() => handleAdjustValue(goal.id, 1)}
-                        >+</button>
-                        {goal.targetValue >= 5 && (
-                          <button 
-                            className="adjust-btn plus-five" 
-                            onClick={() => handleAdjustValue(goal.id, 5)}
-                          >+5</button>
-                        )}
-                      </div>
-
-                      <CircularProgress percentage={pct} color={color} />
-
-                      <button 
-                        className="delete-goal-btn" 
-                        onClick={() => handleDeleteGoal(goal.id)}
-                        title="Hedefi Sil"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
+              dailyGoals.map(renderGoalCard)
             )}
           </div>
         </div>
@@ -225,64 +336,15 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
                 <p>Eklenmiş haftalık hedef bulunmuyor.</p>
               </div>
             ) : (
-              weeklyGoals.map(goal => {
-                const { Icon, color } = getCategoryTheme(goal.category);
-                const pct = Math.round((goal.currentValue / goal.targetValue) * 100);
-                const isCompleted = goal.currentValue === goal.targetValue;
-
-                return (
-                  <div key={goal.id} className={`goal-card glass-panel ${isCompleted ? 'completed-border' : ''}`}>
-                    <div className="goal-card-left">
-                      <div className="goal-icon-bg" style={{ backgroundColor: `${color}15`, color }}>
-                        <Icon size={20} />
-                      </div>
-                      <div className="goal-info">
-                        <span className="goal-title">{goal.title}</span>
-                        <span className="goal-progress-nums">
-                          {goal.currentValue} / {goal.targetValue} {goal.unit}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="goal-card-right">
-                      {/* Interactive adjustment buttons */}
-                      <div className="goal-adjust-btns">
-                        <button 
-                          className="adjust-btn minus" 
-                          onClick={() => handleAdjustValue(goal.id, -1)}
-                        >-</button>
-                        <button 
-                          className="adjust-btn plus" 
-                          onClick={() => handleAdjustValue(goal.id, 1)}
-                        >+</button>
-                        {goal.targetValue >= 5 && (
-                          <button 
-                            className="adjust-btn plus-five" 
-                            onClick={() => handleAdjustValue(goal.id, 5)}
-                          >+5</button>
-                        )}
-                      </div>
-
-                      <CircularProgress percentage={pct} color={color} />
-
-                      <button 
-                        className="delete-goal-btn" 
-                        onClick={() => handleDeleteGoal(goal.id)}
-                        title="Hedefi Sil"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
+              weeklyGoals.map(renderGoalCard)
             )}
           </div>
         </div>
       </div>
 
-      {/* Add Goal Modal */}
-      {showAddGoalModal && (
+      {/* Add Goal Modal (portaled to <body> so position:fixed centers on the
+          real viewport instead of the transformed .fade-in ancestor) */}
+      {showAddGoalModal && createPortal(
         <div className="modal-backdrop">
           <div className="modal-content fade-in">
             <h3>Yeni Alışkanlık / Hedef Belirle</h3>
@@ -361,7 +423,8 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <style>{`
@@ -461,6 +524,21 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
           box-shadow: 0 0 10px rgba(16, 185, 129, 0.08);
         }
 
+        .goal-card.swipe-armed {
+          cursor: grabbing;
+          user-select: none;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+          border: 1px solid var(--accent);
+        }
+
+        .goal-card.swipe-pressing {
+          transition: transform 2s ease, box-shadow 2s ease, border-color 2s ease;
+          transform: scale(0.97);
+          box-shadow: 0 0 0 2px var(--accent-bg);
+          border: 1px solid var(--accent);
+          user-select: none;
+        }
+
         .goal-card-left {
           display: flex;
           align-items: center;
@@ -557,6 +635,39 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
         .delete-goal-btn:hover {
           color: var(--accent-red);
           background: var(--accent-red-bg);
+        }
+
+        @media (max-width: 860px) {
+          .goals-view {
+            height: auto;
+            min-height: 100%;
+            overflow-y: auto;
+          }
+
+          .goals-container {
+            grid-template-columns: 1fr;
+          }
+
+          .goals-section-card {
+            height: auto;
+          }
+
+          .goals-list {
+            flex: none;
+            max-height: 50vh;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .goal-card {
+            flex-wrap: wrap;
+            gap: 10px;
+          }
+
+          .goal-card-right {
+            width: 100%;
+            justify-content: space-between;
+          }
         }
       `}</style>
     </div>

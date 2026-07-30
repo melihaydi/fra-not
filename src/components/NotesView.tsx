@@ -1,17 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  File, 
-  Folder, 
-  Plus, 
-  Trash2, 
-  Search, 
-  Eye, 
-  Edit3, 
+import {
+  File,
+  Folder,
+  Plus,
+  Trash2,
+  Search,
+  Eye,
+  Edit3,
   FileText,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  ArrowLeft
 } from 'lucide-react';
 import type { Note } from '../types';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 interface NotesViewProps {
   notes: Note[];
@@ -19,6 +21,7 @@ interface NotesViewProps {
 }
 
 export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
+  const isMobile = useIsMobile();
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [editMode, setEditMode] = useState<boolean>(true);
@@ -246,9 +249,15 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
     );
   };
 
+  // On mobile this is a two-screen drill-down (list, then full-screen
+  // editor with a back button) instead of the desktop's side-by-side split.
+  const showSidebar = !isMobile || !activeNote;
+  const showEditor = !isMobile || !!activeNote;
+
   return (
     <div className="notes-view fade-in">
       {/* Sidebar inside Notes */}
+      {showSidebar && (
       <div className="notes-sidebar glass-panel">
         <div className="notes-sidebar-header">
           <h3>Sayfalar</h3>
@@ -260,9 +269,9 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
         {/* Search */}
         <div className="search-bar-container">
           <Search size={16} className="search-icon" />
-          <input 
-            type="text" 
-            placeholder="Sayfalarda ara..." 
+          <input
+            type="text"
+            placeholder="Sayfalarda ara..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -281,14 +290,25 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           )}
         </div>
       </div>
+      )}
 
       {/* Editor Panel */}
+      {showEditor && (
       <div className="editor-panel glass-panel">
         {activeNote ? (
           <div className="editor-wrapper">
             {/* Editor Toolbar */}
             <div className="editor-toolbar">
               <div className="editor-tab-indicators">
+                {isMobile && (
+                  <button
+                    className="editor-back-btn"
+                    onClick={() => setSelectedNoteId(null)}
+                    title="Listeye Dön"
+                  >
+                    <ArrowLeft size={18} />
+                  </button>
+                )}
                 <FileText size={18} className="text-purple" />
                 <span className="editor-note-title">{activeNote.title}</span>
               </div>
@@ -354,6 +374,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           </div>
         )}
       </div>
+      )}
 
       <style>{`
         .notes-view {
@@ -412,7 +433,6 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
         .search-bar-container input {
           width: 100%;
           padding-left: 32px;
-          font-size: 13px;
         }
 
         .notes-tree-container {
@@ -575,16 +595,23 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           display: flex;
           align-items: center;
           gap: 8px;
+          min-width: 0;
+          flex: 1;
         }
 
         .editor-note-title {
           font-weight: 600;
           font-size: 15px;
           color: var(--text-primary);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          min-width: 0;
         }
 
         .editor-mode-toggle {
           display: flex;
+          flex-shrink: 0;
           background: var(--bg-app);
           border-radius: 8px;
           padding: 2px;
@@ -645,7 +672,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           color: var(--text-primary);
           resize: none;
           padding: 4px 0;
-          font-size: 15px;
+          font-size: 16px;
           line-height: 1.75;
           letter-spacing: 0.15px;
           font-family: var(--font-sans);
@@ -805,6 +832,80 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
           max-width: 320px;
           font-size: 13px;
           margin-bottom: 8px;
+        }
+
+        /* Narrow / portrait screens: stack the page list above the editor
+           instead of two fixed-width side-by-side panels. */
+        @media (max-width: 860px) {
+          /* Drill-down: only one of notes-sidebar / editor-panel is ever
+             rendered at a time on mobile (see showSidebar/showEditor), so
+             whichever is present should take the full screen. */
+          .notes-view {
+            flex-direction: column;
+          }
+
+          .notes-sidebar {
+            width: 100%;
+            height: 100%;
+          }
+
+          .editor-panel {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+          }
+
+          .editor-back-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            margin-right: 2px;
+            border-radius: 8px;
+            flex-shrink: 0;
+          }
+
+          .editor-back-btn:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+          }
+
+          .editor-title-input {
+            font-size: 24px;
+          }
+
+          .preview-main-title {
+            font-size: 24px;
+          }
+
+          /* Touch devices don't have a reliable :hover state, so the
+             per-note action buttons need to stay visible instead of only
+             appearing on hover, and need a bigger hit area. */
+          .item-actions {
+            display: flex;
+            position: static;
+            padding-left: 0;
+            margin-left: auto;
+          }
+
+          .item-action-btn {
+            padding: 8px;
+          }
+
+          .folder-toggle-btn {
+            padding: 8px;
+          }
+
+          .btn-icon-primary {
+            padding: 10px;
+          }
+
+          .note-tree-item {
+            padding: 8px;
+          }
         }
       `}</style>
     </div>

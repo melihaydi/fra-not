@@ -8,7 +8,7 @@ export interface UserStats {
   avatarUrl?: string;
 }
 
-export type TaskStatus = 'todo' | 'inprogress' | 'inreview' | 'complete';
+export type TaskStatus = 'todo' | 'complete';
 
 export interface Task {
   id: string;
@@ -51,21 +51,3 @@ export interface Goal {
   createdAt: string;
 }
 
-export interface Transaction {
-  id: string;
-  assetSymbol: string;
-  assetName: string;
-  type: 'buy' | 'sell';
-  quantity: number;
-  price: number; // price per unit
-  date: string;
-}
-
-export interface AssetHolding {
-  symbol: string;
-  name: string;
-  quantity: number;
-  avgBuyPrice: number;
-  currentPrice: number;
-  category: 'crypto' | 'stock' | 'cash' | 'metal' | 'other';
-}
