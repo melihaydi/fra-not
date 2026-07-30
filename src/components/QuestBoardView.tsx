@@ -285,21 +285,37 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     }
 
     if (!g.dragging) return;
-    el.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
-    el.style.opacity = `${Math.max(0.4, 1 - Math.abs(dx) / 300)}`;
+    // Straight horizontal slide, with a little resistance past the
+    // threshold so it doesn't feel like the card can fly off forever.
+    const eased = Math.abs(dx) > SWIPE_THRESHOLD
+      ? Math.sign(dx) * (SWIPE_THRESHOLD + (Math.abs(dx) - SWIPE_THRESHOLD) * 0.35)
+      : dx;
+    el.style.transform = `translateX(${eased}px)`;
+    el.style.opacity = `${Math.max(0.75, 1 - Math.abs(dx) / 500)}`;
   };
 
   const endCardGesture = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gestureRef.current;
     if (!g || e.pointerId !== g.pointerId) return;
+    const el = cardRefs.current.get(g.taskId);
 
-    if (g.dragging) {
+    if (g.dragging && el) {
       const dx = e.clientX - g.startX;
       if (Math.abs(dx) >= SWIPE_THRESHOLD) {
         const target = dx > 0 ? nextStatusMap[g.colId] : prevStatusMap[g.colId];
         if (target !== g.colId) {
-          moveTask(g.taskId, target);
+          // Let the card finish sliding off screen before the status
+          // change removes it from this column's list — committing the
+          // move immediately would yank it out mid-animation.
+          const flyDistance = (dx > 0 ? 1 : -1) * (window.innerWidth * 0.6);
+          el.style.transition = 'transform 0.2s ease-in, opacity 0.2s ease-in';
+          el.style.transform = `translateX(${flyDistance}px)`;
+          el.style.opacity = '0';
           if (navigator.vibrate) navigator.vibrate(15);
+          const taskId = g.taskId;
+          window.setTimeout(() => moveTask(taskId, target), 200);
+          gestureRef.current = null;
+          return;
         }
       }
     }
