@@ -8,7 +8,7 @@ export interface UserStats {
   avatarUrl?: string;
 }
 
-export type TaskStatus = 'todo' | 'inprogress' | 'inreview' | 'complete';
+export type TaskStatus = 'todo' | 'complete';
 
 export interface Task {
   id: string;

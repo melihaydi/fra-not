@@ -75,7 +75,7 @@ const initialTasks: Task[] = [
     id: 't2',
     title: 'Fra-NOT Arayüzünü İncele',
     description: 'Grafikleri, takvim görünümünü ve sidebarı kontrol et.',
-    status: 'inprogress',
+    status: 'todo',
     xpReward: 50,
     isQuest: false,
     createdAt: new Date().toISOString()

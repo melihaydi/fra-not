@@ -195,22 +195,16 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
   // Filter tasks into columns
   const columns: { id: TaskStatus; title: string; colorClass: string }[] = [
     { id: 'todo', title: 'Yapılacaklar', colorClass: 'border-purple' },
-    { id: 'inprogress', title: 'Devam Edenler', colorClass: 'border-orange' },
-    { id: 'inreview', title: 'İncelemedekiler', colorClass: 'border-blue' },
     { id: 'complete', title: 'Tamamlananlar', colorClass: 'border-green' },
   ];
 
   const nextStatusMap: Record<TaskStatus, TaskStatus> = {
-    todo: 'inprogress',
-    inprogress: 'inreview',
-    inreview: 'complete',
+    todo: 'complete',
     complete: 'complete',
   };
   const prevStatusMap: Record<TaskStatus, TaskStatus> = {
     todo: 'todo',
-    inprogress: 'todo',
-    inreview: 'inprogress',
-    complete: 'inreview',
+    complete: 'todo',
   };
 
   // Long-press (2s) then swipe left/right to move a task card between
@@ -531,7 +525,7 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
         /* Kanban Layout */
         .kanban-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
+          grid-template-columns: repeat(2, 1fr);
           gap: 16px;
           flex: 1;
           min-height: 0; /* Important for inner scroll to work */
@@ -806,18 +800,14 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
           }
 
           .kanban-grid {
-            grid-template-columns: unset;
-            grid-auto-flow: column;
-            grid-auto-columns: 85%;
+            grid-template-columns: 1fr;
             flex: none;
-            height: 62vh;
-            overflow-x: auto;
-            scroll-snap-type: x mandatory;
-            padding-bottom: 4px;
+            gap: 20px;
           }
 
           .kanban-column {
-            scroll-snap-align: start;
+            height: auto;
+            max-height: 46vh;
           }
 
           .board-actions-header {
