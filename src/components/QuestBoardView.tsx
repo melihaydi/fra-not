@@ -241,6 +241,10 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
 
   const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, task: Task, colId: TaskStatus) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Let taps on the action buttons behave like normal clicks — capturing
+    // the pointer on the card (below) would otherwise steal the click.
+    if ((e.target as HTMLElement).closest('button')) return;
+
     const taskId = task.id;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -253,6 +257,12 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
     } catch {
       // Pointer capture can fail in rare cases (e.g. pointer already gone); harmless to skip.
     }
+
+    // Allow vertical scrolling to keep working while we wait out the hold;
+    // only block it once armed. Without this, a touchscreen's natural
+    // jitter can make the browser start its own scroll and cancel our
+    // pointer sequence before the 2s timer ever fires.
+    el.style.touchAction = 'pan-y';
 
     // Immediate feedback so the press feels acknowledged, with a
     // 2s-long transition that visually "charges up" to the armed state.

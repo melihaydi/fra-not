@@ -110,6 +110,10 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
 
   const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, goalId: string) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Let taps on the adjust/delete buttons behave like normal clicks —
+    // capturing the pointer on the card (below) would otherwise steal the click.
+    if ((e.target as HTMLElement).closest('button')) return;
+
     const startX = e.clientX;
     const startY = e.clientY;
     const el = e.currentTarget;
@@ -119,6 +123,12 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
     } catch {
       // Pointer capture can fail in rare cases (e.g. pointer already gone); harmless to skip.
     }
+
+    // Allow vertical scrolling to keep working while we wait out the hold;
+    // only block it once armed. Without this, a touchscreen's natural
+    // jitter can make the browser start its own scroll and cancel our
+    // pointer sequence before the 2s timer ever fires.
+    el.style.touchAction = 'pan-y';
 
     el.classList.add('swipe-pressing');
 
