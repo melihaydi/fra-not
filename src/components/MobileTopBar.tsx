@@ -1,15 +1,19 @@
 import React from 'react';
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon, LogOut } from 'lucide-react';
 import type { UserStats } from '../types';
+import { useAuth } from '../context/useAuth';
 
 interface MobileTopBarProps {
   stats: UserStats;
   setStats: React.Dispatch<React.SetStateAction<UserStats>>;
   theme: 'dark' | 'light';
   setTheme: (theme: 'dark' | 'light') => void;
+  isGuest: boolean;
+  onRequestLogin: () => void;
 }
 
-export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, theme, setTheme }) => {
+export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, theme, setTheme, isGuest, onRequestLogin }) => {
+  const { user, signOut } = useAuth();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const triggerPhotoUpload = () => {
@@ -55,6 +59,17 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
         <button className="mtb-theme-btn" onClick={toggleTheme} title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}>
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
+
+        {user && (
+          <button className="mtb-theme-btn" onClick={signOut} title={`Çıkış Yap (${user.email})`}>
+            <LogOut size={17} />
+          </button>
+        )}
+        {isGuest && (
+          <button className="mtb-login-btn" onClick={onRequestLogin} title="Senkronizasyon için giriş yap">
+            Giriş Yap
+          </button>
+        )}
 
         <input type="file" ref={fileInputRef} onChange={handlePhotoChange} accept="image/*" style={{ display: 'none' }} />
         <div className="mtb-avatar" onClick={triggerPhotoUpload} title="Profil Fotoğrafı Yükle">
@@ -143,6 +158,17 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
           display: flex;
           align-items: center;
           justify-content: center;
+        }
+
+        .mtb-login-btn {
+          background: var(--accent-bg);
+          border: 1px solid rgba(168, 85, 247, 0.2);
+          color: var(--accent);
+          padding: 6px 10px;
+          border-radius: 8px;
+          font-size: 11px;
+          font-weight: 600;
+          white-space: nowrap;
         }
 
         .mtb-avatar {

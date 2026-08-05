@@ -186,6 +186,12 @@ body {
   padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 }
 
+.auth-loading {
+  width: 100vw;
+  height: 100vh;
+  background-color: var(--bg-app);
+}
+
 /* Scrollbar styles */
 ::-webkit-scrollbar {
   width: 8px;

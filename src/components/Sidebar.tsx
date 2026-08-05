@@ -7,9 +7,11 @@ import {
   Sun,
   Moon,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  LogOut
 } from 'lucide-react';
 import type { UserStats, CalendarEvent } from '../types';
+import { useAuth } from '../context/useAuth';
 
 interface SidebarProps {
   currentView: string;
@@ -19,6 +21,8 @@ interface SidebarProps {
   theme: 'dark' | 'light';
   setTheme: (theme: 'dark' | 'light') => void;
   events: CalendarEvent[];
+  isGuest: boolean;
+  onRequestLogin: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -29,8 +33,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   theme,
   setTheme,
   events,
+  isGuest,
+  onRequestLogin,
 }) => {
   // Desktop only: mobile renders MobileTopBar + BottomTabBar instead (see App.tsx).
+  const { user, signOut } = useAuth();
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isEditingName, setIsEditingName] = React.useState(false);
@@ -181,8 +188,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 )}
                 <span className="user-title">Seviye {stats.level}</span>
               </div>
+              {user && (
+                <button
+                  className="sign-out-btn"
+                  onClick={signOut}
+                  title={`Çıkış Yap (${user.email})`}
+                >
+                  <LogOut size={14} />
+                </button>
+              )}
+              {isGuest && (
+                <button className="sign-out-btn login-prompt-btn" onClick={onRequestLogin} title="Senkronizasyon için giriş yap">
+                  Giriş Yap
+                </button>
+              )}
             </div>
-            
+
             <div className="xp-container">
               <div className="xp-bar-label">
                 <span>XP: {stats.xp} / {stats.xpToNextLevel}</span>
@@ -365,6 +386,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
           gap: 10px;
           margin-bottom: 12px;
           position: relative;
+        }
+
+        .sign-out-btn {
+          margin-left: auto;
+          background: transparent;
+          border: none;
+          color: var(--text-muted);
+          cursor: pointer;
+          padding: 6px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .sign-out-btn:hover {
+          background: var(--accent-red-bg);
+          color: var(--accent-red);
+        }
+
+        .login-prompt-btn {
+          width: auto;
+          padding: 5px 10px;
+          font-size: 11px;
+          font-weight: 600;
+          color: var(--accent);
+        }
+
+        .login-prompt-btn:hover {
+          background: var(--accent-bg);
+          color: var(--accent-light);
         }
 
         .user-avatar {

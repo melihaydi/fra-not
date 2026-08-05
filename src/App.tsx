@@ -2,9 +2,12 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { BottomTabBar } from './components/BottomTabBar';
 import { MobileTopBar } from './components/MobileTopBar';
+import { AuthScreen } from './components/AuthScreen';
 import { useLocalStorage } from './hooks/useLocalStorage';
+import { useSyncedStorage } from './hooks/useSyncedStorage';
 import { useEventNotifications } from './hooks/useEventNotifications';
 import { useIsMobile } from './hooks/useIsMobile';
+import { useAuth } from './context/useAuth';
 import type {
   UserStats,
   Note,
@@ -148,16 +151,23 @@ const initialGoals: Goal[] = [
 export default function App() {
   const isElectron = !!window.electronAPI;
   const isMobile = useIsMobile();
+  const { user, loading: authLoading } = useAuth();
   const [currentView, setCurrentView] = useState('notes');
   const [theme, setTheme] = useLocalStorage<'dark' | 'light'>('fvt-theme', 'dark');
   const [usernameInput, setUsernameInput] = useState('');
-  
-  // App States with persistent LocalStorage hooks
-  const [stats, setStats] = useLocalStorage<UserStats>('fvt-stats', initialStats);
-  const [notes, setNotes] = useLocalStorage<Note[]>('fvt-notes', initialNotes);
-  const [tasks, setTasks] = useLocalStorage<Task[]>('fvt-tasks', initialTasks);
-  const [events, setEvents] = useLocalStorage<CalendarEvent[]>('fvt-events', initialEvents);
-  const [goals, setGoals] = useLocalStorage<Goal[]>('fvt-goals', initialGoals);
+  const [guestMode, setGuestMode] = useLocalStorage<boolean>('fvt-guest-mode', false);
+
+  // Cloud sync id: when a user is logged in, these hooks mirror to
+  // Supabase so the same account stays in sync across devices. Guests
+  // (or while logged out) fall back to plain localStorage.
+  const syncId = user?.id ?? null;
+
+  // App States with persistent, account-synced storage hooks
+  const [stats, setStats] = useSyncedStorage<UserStats>('fvt-stats', initialStats, syncId);
+  const [notes, setNotes] = useSyncedStorage<Note[]>('fvt-notes', initialNotes, syncId);
+  const [tasks, setTasks] = useSyncedStorage<Task[]>('fvt-tasks', initialTasks, syncId);
+  const [events, setEvents] = useSyncedStorage<CalendarEvent[]>('fvt-events', initialEvents, syncId);
+  const [goals, setGoals] = useSyncedStorage<Goal[]>('fvt-goals', initialGoals, syncId);
 
   useEventNotifications(events);
 
@@ -209,6 +219,18 @@ export default function App() {
         return <NotesView notes={notes} setNotes={setNotes} />;
     }
   };
+
+  if (authLoading) {
+    return <div className="auth-loading" data-theme={theme} />;
+  }
+
+  if (!user && !guestMode) {
+    return (
+      <div data-theme={theme}>
+        <AuthScreen onContinueAsGuest={() => setGuestMode(true)} />
+      </div>
+    );
+  }
 
   if (!stats.username) {
     return (
@@ -321,7 +343,14 @@ export default function App() {
       {/* Main Workspace Frame */}
       <div className={`app-container ${isMobile ? 'mobile' : ''}`}>
         {isMobile ? (
-          <MobileTopBar stats={stats} setStats={setStats} theme={theme} setTheme={setTheme} />
+          <MobileTopBar
+            stats={stats}
+            setStats={setStats}
+            theme={theme}
+            setTheme={setTheme}
+            isGuest={!user && guestMode}
+            onRequestLogin={() => setGuestMode(false)}
+          />
         ) : (
           <Sidebar
             currentView={currentView}
@@ -331,6 +360,8 @@ export default function App() {
             theme={theme}
             setTheme={setTheme}
             events={events}
+            isGuest={!user && guestMode}
+            onRequestLogin={() => setGuestMode(false)}
           />
         )}
 
