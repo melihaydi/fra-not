@@ -798,7 +798,7 @@ export const QuestBoardView: React.FC<QuestBoardViewProps> = ({
 
         /* Narrow / portrait screens: swipeable columns instead of 4
            equal-width columns squeezed into the viewport. */
-        @media (max-width: 860px) {
+        @media (max-width: 1150px) {
           .quest-board-view {
             height: auto;
             min-height: 100%;

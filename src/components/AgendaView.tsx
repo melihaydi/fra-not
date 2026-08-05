@@ -760,7 +760,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({ events, setEvents }) => 
         }
 
         /* Narrow / portrait screens (tablets in portrait, phones) */
-        @media (max-width: 860px) {
+        @media (max-width: 1150px) {
           .agenda-view {
             height: auto;
             min-height: 100%;

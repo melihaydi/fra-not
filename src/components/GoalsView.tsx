@@ -647,7 +647,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({ goals, setGoals }) => {
           background: var(--accent-red-bg);
         }
 
-        @media (max-width: 860px) {
+        @media (max-width: 1150px) {
           .goals-view {
             height: auto;
             min-height: 100%;

@@ -836,7 +836,7 @@ export const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes }) => {
 
         /* Narrow / portrait screens: stack the page list above the editor
            instead of two fixed-width side-by-side panels. */
-        @media (max-width: 860px) {
+        @media (max-width: 1150px) {
           /* Drill-down: only one of notes-sidebar / editor-panel is ever
              rendered at a time on mobile (see showSidebar/showEditor), so
              whichever is present should take the full screen. */
