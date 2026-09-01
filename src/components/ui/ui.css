@@ -1,0 +1,303 @@
+/* Fra-NOT design system primitives.
+   Loaded once (see main.tsx) — components below reference these classes
+   instead of embedding their own <style> tags, so repeated small
+   components (Button, Badge, ...) don't duplicate style nodes. */
+
+/* ---------------------------------------------------------------------- */
+/* Buttons                                                                 */
+/* ---------------------------------------------------------------------- */
+
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  white-space: nowrap;
+}
+
+.ui-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-btn-sm { padding: 6px 10px; font-size: 12px; }
+.ui-btn-md { padding: 9px 16px; font-size: 13px; }
+.ui-btn-lg { padding: 12px 20px; font-size: 14px; }
+
+.ui-btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.ui-btn-primary:hover:not(:disabled) {
+  background: var(--accent-light);
+  transform: translateY(-1px);
+}
+
+.ui-btn-secondary {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+.ui-btn-secondary:hover:not(:disabled) {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+}
+
+.ui-btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.ui-btn-ghost:hover:not(:disabled) {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.ui-btn-danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: transparent;
+}
+.ui-btn-danger:hover:not(:disabled) {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+.ui-icon-btn:hover:not(:disabled) { background: var(--bg-card); color: var(--text-primary); }
+.ui-icon-btn.danger:hover:not(:disabled) { background: var(--color-danger-bg); color: var(--color-danger); }
+.ui-icon-btn.sm { width: 26px; height: 26px; }
+
+/* ---------------------------------------------------------------------- */
+/* Badges                                                                  */
+/* ---------------------------------------------------------------------- */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.ui-badge-default { background: rgba(255, 255, 255, 0.06); color: var(--text-secondary); }
+.ui-badge-accent { background: var(--accent-bg); color: var(--accent-light); }
+.ui-badge-success { background: var(--color-success-bg); color: var(--color-success); }
+.ui-badge-warning { background: var(--color-warning-bg); color: var(--color-warning); }
+.ui-badge-danger { background: var(--color-danger-bg); color: var(--color-danger); }
+.ui-badge-info { background: var(--color-info-bg); color: var(--color-info); }
+
+/* ---------------------------------------------------------------------- */
+/* Progress                                                                */
+/* ---------------------------------------------------------------------- */
+
+.ui-progress-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.ui-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 100%);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ui-progress-fill.tone-success { background: var(--color-success); }
+.ui-progress-fill.tone-warning { background: var(--color-warning); }
+.ui-progress-fill.tone-danger { background: var(--color-danger); }
+.ui-progress-fill.tone-info { background: var(--color-info); }
+
+.ui-progress-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ui-progress-ring-text {
+  position: absolute;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Cards                                                                   */
+/* ---------------------------------------------------------------------- */
+
+.ui-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ui-card.interactive { cursor: pointer; }
+.ui-card.interactive:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+
+/* ---------------------------------------------------------------------- */
+/* Dropdown / menu                                                         */
+/* ---------------------------------------------------------------------- */
+
+.ui-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.ui-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  padding: 6px;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ui-dropdown-menu.left { right: auto; left: 0; }
+
+.ui-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.ui-dropdown-item:hover { background: var(--bg-card-hover); }
+.ui-dropdown-item.danger { color: var(--color-danger); }
+.ui-dropdown-item.danger:hover { background: var(--color-danger-bg); }
+.ui-dropdown-item:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ui-dropdown-separator {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 2px;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Segmented control                                                       */
+/* ---------------------------------------------------------------------- */
+
+.ui-segmented {
+  display: inline-flex;
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  gap: 2px;
+}
+
+.ui-segmented-item {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.ui-segmented-item.active { background: var(--bg-card); color: var(--accent-light); box-shadow: var(--shadow-sm); }
+.ui-segmented-item:hover:not(.active) { color: var(--text-primary); }
+
+/* ---------------------------------------------------------------------- */
+/* Modal (v2) — sits on top of the legacy .modal-backdrop/.modal-content   */
+/* ---------------------------------------------------------------------- */
+
+.ui-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.ui-modal-header h3 { font-size: 17px; }
+
+.ui-modal-close {
+  margin-top: -4px;
+  margin-right: -4px;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Checkbox (task/habit completion)                                        */
+/* ---------------------------------------------------------------------- */
+
+.ui-checkbox {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  position: relative;
+}
+.ui-checkbox:hover { border-color: var(--accent); }
+.ui-checkbox:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.nlp-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--accent-light);
+  margin-top: 6px;
+}
+
+.ui-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}

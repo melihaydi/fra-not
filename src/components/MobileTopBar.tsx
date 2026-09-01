@@ -1,24 +1,22 @@
 import React from 'react';
-import { Sun, Moon, LogOut } from 'lucide-react';
-import type { UserStats } from '../types';
+import { Sun, Moon, LogOut, Search, Plus } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+import { useAppData } from '../store/useAppData';
+import { useNavigation } from '../store/useNavigation';
+import { xpProgressPercent } from '../lib/xp';
 
 interface MobileTopBarProps {
-  stats: UserStats;
-  setStats: React.Dispatch<React.SetStateAction<UserStats>>;
-  theme: 'dark' | 'light';
-  setTheme: (theme: 'dark' | 'light') => void;
   isGuest: boolean;
   onRequestLogin: () => void;
 }
 
-export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, theme, setTheme, isGuest, onRequestLogin }) => {
+export const MobileTopBar: React.FC<MobileTopBarProps> = ({ isGuest, onRequestLogin }) => {
   const { user, signOut } = useAuth();
+  const { stats, setStats } = useAppData();
+  const { theme, setTheme, openCommandPalette, openQuickAdd } = useNavigation();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const triggerPhotoUpload = () => {
-    fileInputRef.current?.click();
-  };
+  const triggerPhotoUpload = () => fileInputRef.current?.click();
 
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -38,8 +36,7 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
   };
 
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
-
-  const xpPercentage = Math.min(100, Math.floor((stats.xp / stats.xpToNextLevel) * 100));
+  const xpPercentage = xpProgressPercent(stats);
 
   return (
     <header className="mobile-top-bar">
@@ -49,8 +46,15 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
       </div>
 
       <div className="mtb-right">
+        <button className="mtb-theme-btn" onClick={openCommandPalette} title="Ara">
+          <Search size={17} />
+        </button>
+        <button className="mtb-theme-btn" onClick={() => openQuickAdd('task')} title="Hızlı Ekle">
+          <Plus size={17} />
+        </button>
+
         <div className="mtb-level-pill" title={`XP: ${stats.xp} / ${stats.xpToNextLevel}`}>
-          <span>Lvl {stats.level}</span>
+          <span>Lv{stats.level}</span>
           <div className="mtb-xp-track">
             <div className="mtb-xp-fill" style={{ width: `${xpPercentage}%` }} />
           </div>
@@ -73,11 +77,7 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
 
         <input type="file" ref={fileInputRef} onChange={handlePhotoChange} accept="image/*" style={{ display: 'none' }} />
         <div className="mtb-avatar" onClick={triggerPhotoUpload} title="Profil Fotoğrafı Yükle">
-          {stats.avatarUrl ? (
-            <img src={stats.avatarUrl} alt="Avatar" className="mtb-avatar-img" />
-          ) : (
-            <span>{(stats.username || 'G').charAt(0).toUpperCase()}</span>
-          )}
+          {stats.avatarUrl ? <img src={stats.avatarUrl} alt="Avatar" className="mtb-avatar-img" /> : <span>{(stats.username || 'G').charAt(0).toUpperCase()}</span>}
         </div>
       </div>
 
@@ -86,27 +86,16 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          padding: 10px 14px;
+          gap: 8px;
+          padding: 10px 12px;
           padding-top: calc(10px + env(safe-area-inset-top, 0px));
           background: var(--bg-sidebar);
           border-bottom: 1px solid var(--border);
           flex-shrink: 0;
         }
 
-        .mtb-brand {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          min-width: 0;
-        }
-
-        .mtb-logo {
-          width: 22px;
-          height: 22px;
-          object-fit: contain;
-        }
-
+        .mtb-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .mtb-logo { width: 22px; height: 22px; object-fit: contain; }
         .mtb-title {
           font-family: var(--font-display);
           font-weight: 800;
@@ -116,45 +105,19 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
           -webkit-text-fill-color: transparent;
         }
 
-        .mtb-right {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-shrink: 0;
-        }
+        .mtb-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
-        .mtb-level-pill {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 3px;
-        }
-
-        .mtb-level-pill span {
-          font-size: 10px;
-          font-weight: 700;
-          color: var(--text-secondary);
-        }
-
-        .mtb-xp-track {
-          width: 46px;
-          height: 4px;
-          border-radius: 2px;
-          background: var(--border);
-          overflow: hidden;
-        }
-
-        .mtb-xp-fill {
-          height: 100%;
-          background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 100%);
-        }
+        .mtb-level-pill { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; padding: 0 4px; }
+        .mtb-level-pill span { font-size: 10px; font-weight: 700; color: var(--text-secondary); }
+        .mtb-xp-track { width: 36px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+        .mtb-xp-fill { height: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 100%); }
 
         .mtb-theme-btn {
           background: transparent;
           border: none;
           color: var(--text-secondary);
           padding: 8px;
-          border-radius: 8px;
+          border-radius: var(--radius-sm);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -165,15 +128,15 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
           border: 1px solid rgba(168, 85, 247, 0.2);
           color: var(--accent);
           padding: 6px 10px;
-          border-radius: 8px;
+          border-radius: var(--radius-sm);
           font-size: 11px;
           font-weight: 600;
           white-space: nowrap;
         }
 
         .mtb-avatar {
-          width: 32px;
-          height: 32px;
+          width: 30px;
+          height: 30px;
           border-radius: 50%;
           background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
           display: flex;
@@ -181,17 +144,12 @@ export const MobileTopBar: React.FC<MobileTopBarProps> = ({ stats, setStats, the
           justify-content: center;
           font-family: var(--font-display);
           font-weight: 800;
-          font-size: 13px;
+          font-size: 12px;
           color: white;
           overflow: hidden;
           flex-shrink: 0;
         }
-
-        .mtb-avatar-img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
+        .mtb-avatar-img { width: 100%; height: 100%; object-fit: cover; }
       `}</style>
     </header>
   );
